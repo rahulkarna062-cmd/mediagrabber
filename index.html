@@ -13,6 +13,18 @@
 .platforms{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:20px}.platform{border:1px solid var(--line);background:#11182b;color:var(--text);border-radius:14px;padding:13px 8px;cursor:pointer;font-weight:700}.platform span{display:block;font-size:23px;margin-bottom:3px}.platform.active{border-color:var(--accent);background:#28254b;box-shadow:0 0 0 2px #8b7cff22}
 label{display:block;font-size:14px;font-weight:700;margin:0 0 8px}.inputrow{display:flex;gap:10px}.inputrow input{flex:1;min-width:0;background:#0c1325;border:1px solid var(--line);border-radius:12px;padding:15px;color:var(--text);font:inherit;outline:none}.inputrow input:focus{border-color:var(--accent)}button,.btn{border:0;border-radius:12px;padding:13px 18px;font:700 15px inherit;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}.primary{background:linear-gradient(135deg,#8b7cff,#5f9cff);color:white}.secondary{background:#263252;color:white;border:1px solid #3b496c}.hint{font-size:13px;color:var(--muted);margin:9px 0 0}
 .result{margin-top:20px;display:none;border-top:1px solid var(--line);padding-top:20px}.result.show{display:block}.result h2{font-size:18px;margin:0 0 10px}.preview{background:#090e1b;border:1px dashed #3a4667;border-radius:14px;min-height:130px;padding:18px;display:grid;place-items:center;text-align:center;color:var(--muted);overflow:hidden}.preview iframe{width:100%;max-width:560px;height:315px;border:0;border-radius:10px}.preview img,.preview video{max-width:100%;max-height:460px;border-radius:10px}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}.notice{background:#29233a;border:1px solid #594879;color:#e9e2ff;border-radius:13px;padding:13px 15px;font-size:13px;margin-top:18px}.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:20px}.step{background:#11182b;border:1px solid var(--line);border-radius:14px;padding:15px}.step b{display:block;margin-bottom:4px}.step small{color:var(--muted)}footer{text-align:center;color:var(--muted);font-size:12px;margin-top:24px}
+
+.dashboard{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px 0}
+.stat{background:#11182b;border:1px solid var(--line);border-radius:14px;padding:13px}
+.stat strong{display:block;font-size:22px}.stat span{font-size:12px;color:var(--muted)}
+.history{margin-top:22px;background:#11182b;border:1px solid var(--line);border-radius:16px;padding:16px}
+.history-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.history-head h2{font-size:17px;margin:0}.history-list{display:grid;gap:8px;margin-top:12px}
+.history-item{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px;background:#0c1325;border-radius:10px;font-size:13px}
+.history-item a{color:#bcb4ff;overflow-wrap:anywhere}.empty{color:var(--muted);font-size:13px;padding:8px 0}
+.smallbtn{background:#263252;color:white;border:1px solid #3b496c;padding:7px 10px;font-size:12px}
+@media(max-width:650px){.dashboard{grid-template-columns:repeat(3,1fr);gap:7px}.stat{padding:10px 8px}.stat strong{font-size:18px}.history-item{align-items:flex-start;flex-direction:column}}
+
 @media(max-width:650px){.wrap{padding:22px 12px 40px}.card{padding:17px}.platforms{grid-template-columns:repeat(2,1fr)}.inputrow{flex-direction:column}.inputrow button{width:100%}.steps{grid-template-columns:1fr}.preview iframe{height:230px}}
 </style>
 </head>
@@ -43,6 +55,15 @@ label{display:block;font-size:14px;font-weight:700;margin:0 0 8px}.inputrow{disp
       </div>
       <p class="hint" id="status"></p>
     </div>
+    <div class="dashboard" aria-label="Usage summary">
+      <div class="stat"><strong id="checkedCount">0</strong><span>Links checked</span></div>
+      <div class="stat"><strong id="downloadCount">0</strong><span>Download clicks</span></div>
+      <div class="stat"><strong>4</strong><span>Platforms</span></div>
+    </div>
+    <section class="history">
+      <div class="history-head"><h2>Recent activity</h2><button class="smallbtn" id="clearHistory" type="button">Clear history</button></div>
+      <div class="history-list" id="historyList"><div class="empty">No activity yet. Preview a link to get started.</div></div>
+    </section>
     <div class="notice"><b>Important:</b> Download only content you own, have permission to save, or that the platform explicitly makes downloadable. This free static website does not bypass platform restrictions, private-content controls, DRM, or download limitations.</div>
   </section>
   <div class="steps">
@@ -54,7 +75,38 @@ label{display:block;font-size:14px;font-weight:700;margin:0 0 8px}.inputrow{disp
 </main>
 <script>
 const $ = id => document.getElementById(id);
+
 let selected = "auto";
+const HISTORY_KEY = "mediagrabber_activity_v1";
+let activity = [];
+try { activity = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]"); } catch(e) { activity = []; }
+let checkedCount = Number(localStorage.getItem("mediagrabber_checked_v1") || 0);
+let downloadCount = Number(localStorage.getItem("mediagrabber_downloads_v1") || 0);
+function saveActivity(kind, url, platform){
+  activity.unshift({kind,url,platform,when:new Date().toLocaleString()});
+  activity = activity.slice(0,12);
+  try { localStorage.setItem(HISTORY_KEY, JSON.stringify(activity)); } catch(e) {}
+  renderActivity();
+}
+function renderActivity(){
+  $("checkedCount").textContent = checkedCount;
+  $("downloadCount").textContent = downloadCount;
+  const list=$("historyList"); list.innerHTML="";
+  if(!activity.length){list.innerHTML='<div class="empty">No activity yet. Preview a link to get started.</div>';return;}
+  activity.forEach(item=>{
+    const row=document.createElement("div");row.className="history-item";
+    const info=document.createElement("div");
+    const strong=document.createElement("b");strong.textContent=item.kind+" · "+item.platform+" ";
+    const time=document.createElement("div");time.className="hint";time.textContent=item.when;
+    const link=document.createElement("a");link.href=item.url;link.target="_blank";link.rel="noopener";link.textContent=item.url;
+    info.append(strong,time,link);row.append(info);list.append(row);
+  });
+}
+renderActivity();
+$("clearHistory").addEventListener("click",()=>{
+  activity=[];try{localStorage.removeItem(HISTORY_KEY);}catch(e){}renderActivity();
+});
+
 document.querySelectorAll(".platform").forEach(btn => btn.addEventListener("click",()=>{
   document.querySelectorAll(".platform").forEach(b=>b.classList.remove("active"));
   btn.classList.add("active"); selected=btn.dataset.platform;
@@ -79,6 +131,9 @@ function processLink(){
   if(!raw){$("status").textContent="Please paste a link first.";return}
   let u; try{u=new URL(raw);if(!["http:","https:"].includes(u.protocol)) throw 0;}catch{$("status").textContent="Please enter a valid http or https URL.";return}
   const platform=selected==="auto"?detect(raw):selected;
+  checkedCount += 1;
+  try { localStorage.setItem("mediagrabber_checked_v1", String(checkedCount)); } catch(e) {}
+  saveActivity("Preview", raw, platform);
   $("result").classList.add("show");$("preview").innerHTML="";$("download").hidden=true;
   $("original").href=raw;$("resultTitle").textContent=platform==="direct"?"Direct media link":"Preview: "+platform[0].toUpperCase()+platform.slice(1);
   if(isDirectMedia(raw)){
@@ -90,6 +145,11 @@ function processLink(){
     }
     $("download").href=raw;$("download").hidden=false;$("download").textContent="Download / Open media";
     $("download").setAttribute("download","");
+    $("download").onclick=()=>{
+      downloadCount += 1;
+      try { localStorage.setItem("mediagrabber_downloads_v1", String(downloadCount)); } catch(e) {}
+      saveActivity("Download clicked", raw, platform);
+    };
     $("status").textContent="If the media host allows cross-origin access, your browser may download the file. Otherwise it may open in a new tab; use the host's permitted download option.";
     return;
   }
