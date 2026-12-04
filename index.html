@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101426">
+<title>MediaGrabber — Social Media Link Hub</title>
+<style>
+:root{--bg:#0b1020;--panel:#151c31;--panel2:#1b2540;--text:#f4f6ff;--muted:#aab4d0;--line:#2b3655;--accent:#8b7cff;--good:#51d6a2}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% -20%,#29315b 0,#0b1020 48%);color:var(--text);font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;min-height:100vh}
+.wrap{max-width:980px;margin:auto;padding:34px 18px 60px}.brand{display:flex;align-items:center;justify-content:center;gap:12px;margin:8px 0 6px}.logo{width:46px;height:46px;border-radius:14px;background:linear-gradient(135deg,#8b7cff,#49c8d8);display:grid;place-items:center;font-size:24px;font-weight:900;color:#091020}.brand h1{font-size:clamp(28px,5vw,42px);margin:0;letter-spacing:-1.5px}.tag{text-align:center;color:var(--muted);margin:0 0 28px}
+.card{background:linear-gradient(180deg,rgba(25,34,59,.97),rgba(17,24,43,.97));border:1px solid var(--line);border-radius:22px;padding:24px;box-shadow:0 18px 55px #0005}
+.platforms{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:20px}.platform{border:1px solid var(--line);background:#11182b;color:var(--text);border-radius:14px;padding:13px 8px;cursor:pointer;font-weight:700}.platform span{display:block;font-size:23px;margin-bottom:3px}.platform.active{border-color:var(--accent);background:#28254b;box-shadow:0 0 0 2px #8b7cff22}
+label{display:block;font-size:14px;font-weight:700;margin:0 0 8px}.inputrow{display:flex;gap:10px}.inputrow input{flex:1;min-width:0;background:#0c1325;border:1px solid var(--line);border-radius:12px;padding:15px;color:var(--text);font:inherit;outline:none}.inputrow input:focus{border-color:var(--accent)}button,.btn{border:0;border-radius:12px;padding:13px 18px;font:700 15px inherit;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}.primary{background:linear-gradient(135deg,#8b7cff,#5f9cff);color:white}.secondary{background:#263252;color:white;border:1px solid #3b496c}.hint{font-size:13px;color:var(--muted);margin:9px 0 0}
+.result{margin-top:20px;display:none;border-top:1px solid var(--line);padding-top:20px}.result.show{display:block}.result h2{font-size:18px;margin:0 0 10px}.preview{background:#090e1b;border:1px dashed #3a4667;border-radius:14px;min-height:130px;padding:18px;display:grid;place-items:center;text-align:center;color:var(--muted);overflow:hidden}.preview iframe{width:100%;max-width:560px;height:315px;border:0;border-radius:10px}.preview img,.preview video{max-width:100%;max-height:460px;border-radius:10px}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}.notice{background:#29233a;border:1px solid #594879;color:#e9e2ff;border-radius:13px;padding:13px 15px;font-size:13px;margin-top:18px}.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:20px}.step{background:#11182b;border:1px solid var(--line);border-radius:14px;padding:15px}.step b{display:block;margin-bottom:4px}.step small{color:var(--muted)}footer{text-align:center;color:var(--muted);font-size:12px;margin-top:24px}
+@media(max-width:650px){.wrap{padding:22px 12px 40px}.card{padding:17px}.platforms{grid-template-columns:repeat(2,1fr)}.inputrow{flex-direction:column}.inputrow button{width:100%}.steps{grid-template-columns:1fr}.preview iframe{height:230px}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="brand"><div class="logo">M</div><h1>MediaGrabber</h1></div>
+  <p class="tag">One place for social links, previews and authorized downloads.</p>
+  <section class="card">
+    <div class="platforms" aria-label="Choose a platform">
+      <button class="platform active" data-platform="auto"><span>🔗</span>Auto detect</button>
+      <button class="platform" data-platform="youtube"><span>▶️</span>YouTube</button>
+      <button class="platform" data-platform="instagram"><span>📸</span>Instagram</button>
+      <button class="platform" data-platform="facebook"><span>f</span>Facebook</button>
+      <button class="platform" data-platform="tiktok"><span>♪</span>TikTok</button>
+    </div>
+    <label for="url">Paste a post link or a direct media-file URL</label>
+    <div class="inputrow">
+      <input id="url" type="url" placeholder="https://..." autocomplete="url">
+      <button class="primary" id="process">Get preview</button>
+    </div>
+    <p class="hint">Supports link recognition and official embeds where available. Direct image/video file URLs can be opened for download if the host permits it.</p>
+    <div class="result" id="result">
+      <h2 id="resultTitle">Link preview</h2>
+      <div class="preview" id="preview">Your preview will appear here.</div>
+      <div class="actions">
+        <a class="btn primary" id="download" href="#" target="_blank" rel="noopener" hidden>Download / Open media</a>
+        <a class="btn secondary" id="original" href="#" target="_blank" rel="noopener">Open original post</a>
+      </div>
+      <p class="hint" id="status"></p>
+    </div>
+    <div class="notice"><b>Important:</b> Download only content you own, have permission to save, or that the platform explicitly makes downloadable. This free static website does not bypass platform restrictions, private-content controls, DRM, or download limitations.</div>
+  </section>
+  <div class="steps">
+    <div class="step"><b>1. Paste a link</b><small>Choose a platform or let the site detect it.</small></div>
+    <div class="step"><b>2. Preview</b><small>Supported public posts may show an official embed.</small></div>
+    <div class="step"><b>3. Save permitted media</b><small>Use a direct media URL or the platform's own download option.</small></div>
+  </div>
+  <footer>MediaGrabber • Free static website • No API key required for this starter version</footer>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let selected = "auto";
+document.querySelectorAll(".platform").forEach(btn => btn.addEventListener("click",()=>{
+  document.querySelectorAll(".platform").forEach(b=>b.classList.remove("active"));
+  btn.classList.add("active"); selected=btn.dataset.platform;
+}));
+function detect(url){
+  const h = new URL(url).hostname.toLowerCase();
+  if(h.includes("youtube.com")||h.includes("youtu.be")) return "youtube";
+  if(h.includes("instagram.com")) return "instagram";
+  if(h.includes("facebook.com")||h.includes("fb.watch")) return "facebook";
+  if(h.includes("tiktok.com")) return "tiktok";
+  return "direct";
+}
+function youtubeId(url){
+  const u=new URL(url);
+  if(u.hostname.includes("youtu.be")) return u.pathname.slice(1).split("/")[0];
+  if(u.pathname==="/watch") return u.searchParams.get("v");
+  const m=u.pathname.match(/\/(shorts|embed)\/([^/?]+)/); return m?m[2]:null;
+}
+function isDirectMedia(url){return /\.(mp4|webm|mov|m4v|jpg|jpeg|png|gif|webp)(\?.*)?$/i.test(url)}
+function processLink(){
+  const raw=$("url").value.trim();
+  if(!raw){$("status").textContent="Please paste a link first.";return}
+  let u; try{u=new URL(raw);if(!["http:","https:"].includes(u.protocol)) throw 0;}catch{$("status").textContent="Please enter a valid http or https URL.";return}
+  const platform=selected==="auto"?detect(raw):selected;
+  $("result").classList.add("show");$("preview").innerHTML="";$("download").hidden=true;
+  $("original").href=raw;$("resultTitle").textContent=platform==="direct"?"Direct media link":"Preview: "+platform[0].toUpperCase()+platform.slice(1);
+  if(isDirectMedia(raw)){
+    const ext=raw.split("?")[0].split(".").pop().toLowerCase();
+    if(["jpg","jpeg","png","gif","webp"].includes(ext)){
+      const img=document.createElement("img");img.src=raw;img.alt="Linked image preview";$("preview").append(img);
+    }else{
+      const v=document.createElement("video");v.src=raw;v.controls=true;v.playsInline=true;$("preview").append(v);
+    }
+    $("download").href=raw;$("download").hidden=false;$("download").textContent="Download / Open media";
+    $("download").setAttribute("download","");
+    $("status").textContent="If the media host allows cross-origin access, your browser may download the file. Otherwise it may open in a new tab; use the host's permitted download option.";
+    return;
+  }
+  if(platform==="youtube"){
+    const id=youtubeId(raw);
+    if(id){const f=document.createElement("iframe");f.src="https://www.youtube-nocookie.com/embed/"+encodeURIComponent(id);f.title="YouTube video";f.allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";f.allowFullscreen=true;$("preview").append(f);}
+    else $("preview").textContent="This YouTube URL could not be converted to an embed.";
+    $("status").textContent="YouTube preview is available. Use YouTube's own download/offline feature where offered, or download content you own through authorized tools.";
+  } else if(platform==="tiktok"){
+    const m=raw.match(/\/video\/(\d+)/);
+    if(m){const f=document.createElement("iframe");f.src="https://www.tiktok.com/player/v1/"+m[1];f.title="TikTok video";f.allow="fullscreen";$("preview").append(f);}
+    else $("preview").textContent="TikTok preview may require a full public video URL. Open the original post to view it.";
+    $("status").textContent="Use TikTok's in-app Save video option when the creator permits it, or an authorized export of your own content.";
+  } else if(platform==="instagram"||platform==="facebook"){
+    $("preview").textContent="Open the original public post to view its official preview. Embedded previews depend on the platform's settings and may be unavailable.";
+    $("status").textContent="Use the platform's built-in save/download feature when available, or an authorized export of your own content. This starter site does not scrape posts.";
+  } else {
+    $("preview").textContent="This link is not recognized as a supported social platform or direct media file.";
+    $("status").textContent="Try a direct .jpg, .png, .webp, .mp4 or .webm URL, or select the matching platform.";
+  }
+}
+$("process").addEventListener("click",processLink);
+$("url").addEventListener("keydown",e=>{if(e.key==="Enter")processLink()});
+</script>
+</body>
+</html>
