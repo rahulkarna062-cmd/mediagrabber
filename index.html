@@ -103,9 +103,29 @@ function processLink(){
     if(m){const f=document.createElement("iframe");f.src="https://www.tiktok.com/player/v1/"+m[1];f.title="TikTok video";f.allow="fullscreen";$("preview").append(f);}
     else $("preview").textContent="TikTok preview may require a full public video URL. Open the original post to view it.";
     $("status").textContent="Use TikTok's in-app Save video option when the creator permits it, or an authorized export of your own content.";
-  } else if(platform==="instagram"||platform==="facebook"){
-    $("preview").textContent="Open the original public post to view its official preview. Embedded previews depend on the platform's settings and may be unavailable.";
-    $("status").textContent="Use the platform's built-in save/download feature when available, or an authorized export of your own content. This starter site does not scrape posts.";
+  } else if(platform==="instagram"){
+    const m=raw.match(/instagram\\.com\\/(p|reel|tv)\\/([A-Za-z0-9_-]+)/i);
+    if(m){
+      const f=document.createElement("iframe");
+      f.src="https://www.instagram.com/"+m[1]+"/"+m[2]+"/embed";
+      f.title="Instagram public post preview"; f.loading="lazy";
+      f.allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share";
+      $("preview").append(f);
+      $("status").textContent="Official Instagram embed preview. If the post is private, removed, or embedding is disabled, open the original post. Download using Instagram's own Save/Export options when available.";
+    } else {
+      $("preview").textContent="Paste a public Instagram post or Reel URL to try its official embed preview.";
+      $("status").textContent="Private posts and posts with embedding disabled cannot be previewed here.";
+    }
+  } else if(platform==="facebook"){
+    const f=document.createElement("iframe");
+    const isVideo=/\\/(videos|watch)\\//i.test(u.pathname) || u.searchParams.has("v");
+    const plugin=isVideo
+      ? "https://www.facebook.com/plugins/video.php?href="+encodeURIComponent(raw)+"&show_text=true&width=500"
+      : "https://www.facebook.com/plugins/post.php?href="+encodeURIComponent(raw)+"&show_text=true&width=500";
+    f.src=plugin; f.title="Facebook public post preview"; f.loading="lazy";
+    f.allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share";
+    f.allowFullscreen=true; $("preview").append(f);
+    $("status").textContent="Official Facebook embed preview. Some links cannot be embedded due to privacy or platform settings. Use Facebook's own download or export options for content you are allowed to save.";
   } else {
     $("preview").textContent="This link is not recognized as a supported social platform or direct media file.";
     $("status").textContent="Try a direct .jpg, .png, .webp, .mp4 or .webm URL, or select the matching platform.";
